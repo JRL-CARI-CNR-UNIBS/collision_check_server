@@ -19,9 +19,6 @@ find_package(ik_solver_msgs REQUIRED)
 find_package(moveit_core REQUIRED)
 find_package(moveit_msgs REQUIRED)
 find_package(moveit_ros_planning REQUIRED)
-find_package(cnr_param REQUIRED)
-find_package(cnr_yaml REQUIRED)
-find_package(cnr_logger REQUIRED)
 find_package(OpenMP REQUIRED)
 
 # Create library
@@ -35,18 +32,9 @@ target_include_directories(${PROJECT_NAME} PUBLIC
   $<INSTALL_INTERFACE:include>
 )
 
-ament_target_dependencies(${PROJECT_NAME}
-  rclcpp
-  ik_solver_msgs
-  moveit_core
-  moveit_msgs
-  moveit_ros_planning
-)
+target_link_libraries(${PROJECT_NAME} ${rclcpp_TARGETS} ${ik_solver_msgs_TARGETS} ${moveit_core_TARGETS} ${moveit_msgs_TARGETS} ${moveit_ros_planning_TARGETS})
 
 target_link_libraries(${PROJECT_NAME}
-    cnr_param::cnr_param
-    cnr_yaml::cnr_yaml
-    cnr_logger::cnr_logger
     OpenMP::OpenMP_CXX
 )
 # Create executable
@@ -61,13 +49,7 @@ target_link_libraries(${PROJECT_NAME}_node
   ${PROJECT_NAME}
 )
 
-ament_target_dependencies(${PROJECT_NAME}_node
-  rclcpp
-  ik_solver_msgs
-  moveit_core
-  moveit_msgs
-  moveit_ros_planning
-) 
+target_link_libraries(${PROJECT_NAME}_node ${rclcpp_TARGETS} ${ik_solver_msgs_TARGETS} ${moveit_core_TARGETS} ${moveit_msgs_TARGETS} ${moveit_ros_planning_TARGETS}) 
 
 # Install targets
 install(TARGETS ${PROJECT_NAME} ${PROJECT_NAME}_node
