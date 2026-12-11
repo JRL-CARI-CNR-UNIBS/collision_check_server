@@ -62,15 +62,29 @@ int main(int argc, char **argv)
                                   moveit_msgs::msg::PlanningSceneComponents::TRANSFORMS |
                                   moveit_msgs::msg::PlanningSceneComponents::ALLOWED_COLLISION_MATRIX |
                                   moveit_msgs::msg::PlanningSceneComponents::LINK_PADDING_AND_SCALING;
-  // Asynchronously call the service to get the planning scene.
-  auto result_future = ps_client->async_send_request(ps_req);
-  if (result_future.wait_for(10s) != std::future_status::ready)
+  // Asynchronously call the service to get the planning scene. At startup move_group may
+  // advertise the service well before it can answer (e.g. a loaded machine while Gazebo
+  // and other nodes start): retry every 2 s instead of giving up.
+  int attempts = 0;
+  while (true)
   {
-    RCLCPP_ERROR(nh->get_logger(), "Failed to get initial planning scene. Shutting down.");
-    rclcpp::shutdown();
-    spinner_thread.join();
-    return -1;
+    auto result_future = ps_client->async_send_request(ps_req);
+    if (result_future.wait_for(2s) == std::future_status::ready)
+      break;
+    ps_client->remove_pending_request(result_future);
+    if (!rclcpp::ok())
+    {
+      RCLCPP_ERROR(nh->get_logger(), "Interrupted while waiting for the initial planning scene. Exiting.");
+      spinner_thread.join();
+      return -1;
+    }
+    ++attempts;
+    RCLCPP_WARN(nh->get_logger(),
+                "No answer from '/get_planning_scene' yet (%d s): is move_group still starting? Retrying.",
+                2 * attempts);
   }
+  if (attempts > 0)
+    RCLCPP_INFO(nh->get_logger(), "Initial planning scene received after %d retries.", attempts);
   // Note: The result of this initial call is not directly used here, as the
   // MoveCollisionChecker constructor initializes its own scene. However, this call
   // confirms the service is responsive before proceeding.
